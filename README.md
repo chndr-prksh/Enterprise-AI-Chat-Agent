@@ -1,35 +1,99 @@
-🚀 Enterprise AI Chat: The Team Knowledge Orchestrator
+# Enterprise AI Chat: chat with your team's documents using Google Gemini
 
+**Enterprise AI Chat** (the app calls itself *Shape AI Chat*) is a React + TypeScript knowledge-base chatbot: upload your team's documents, then ask questions and get answers grounded in those files, with optional Google Search grounding and a thumbs-up feedback loop that teaches the assistant your team's preferred answers.
 
-Enterprise AI Chat is a production-grade, multi-user Knowledge Base (KB) platform designed to turn static documents into dynamic, conversational intelligence. Unlike standard chatbots, it uses Metadata-Aware RAG (Retrieval-Augmented Generation) to provide highly contextualized answers based on your specific team's brand guidelines, product docs, and persona maps.
+**Live demo:** [shape-ai-chat-286222700686.us-west1.run.app](https://shape-ai-chat-286222700686.us-west1.run.app/) (bring your own Gemini API key)
 
+## Contents
 
+- [What it does](#what-it-does)
+- [Key features](#key-features)
+- [Quick start](#quick-start)
+- [How to use it](#how-to-use-it)
+- [How it works](#how-it-works)
+- [Tech stack](#tech-stack)
+- [Project structure](#project-structure)
+- [Limitations](#limitations)
 
-✨ Key Features
+## What it does
 
+Static documents such as brand guidelines, product docs and persona maps are hard to search when you need an answer fast. Enterprise AI Chat turns them into a conversational knowledge base: you create a knowledge base, upload files to it, and chat with it. Each answer uses the documents in that knowledge base as its main source of truth, so responses reflect your team's own material rather than generic web knowledge.
 
-👥 Multi-User Environment: Separate private chat histories for users with a shared "Team Wisdom" layer.
+## Key features
 
-🧠 Metadata-Aware RAG: Every document is tagged with its type (Brand, Persona, Product), allowing the AI to prioritize the right source for the right question.
+- **Document chat (long-context grounding):** every file in the active knowledge base is sent to Gemini alongside your question, so answers are based on your documents. Supported uploads: `.txt`, `.md`, `.csv`, `.pdf`, `.html`, `.jpg`, `.png` (up to 50 MB per file).
+- **Multiple knowledge bases:** create and delete separate knowledge bases (for example one per product or team), each with its own file list.
+- **Multi-user sign-in with private chats:** users register with a username; each user's chat history is kept separately, while knowledge bases are shared.
+- **Shared learning loop:** a thumbs-up on an answer saves that question and the start of the answer as a "Shared Insight". Up to 10 saved insights are added to the assistant's instructions for every user, so it picks up team terminology and corrections over time.
+- **Fast or Reasoning mode:** switch between Gemini 2.5 Flash (Fast) and Gemini 3 Pro preview (Reasoning) per message.
+- **Web search toggle:** turn on Google Search grounding when your documents don't cover the question; web sources appear as citations under the answer.
+- **Chat attachments:** attach images or files to a single message for one-off analysis without adding them to the knowledge base.
+- **Formatted answers:** responses render as Markdown (GitHub Flavored Markdown, including tables) in a dark UI built with Tailwind CSS and Lucide icons.
 
-🔄 Shared Learning Loop: Positive feedback (thumbs up) updates a global "Shared Insights" context, allowing the model to "learn" team-specific terminology and corrections over time.
+## Quick start
 
-📂 Intelligent Uploads: Automatic suggestions for document types (e.g., Feature Sheets, Objection Handling) help teams build robust knowledge bases from scratch.
+Requirements: [Node.js](https://nodejs.org/) and a [Google Gemini API key](https://aistudio.google.com/apikey).
 
-🌐 Hybrid Intelligence: Toggle between deep document analysis and real-time Web Search using Google Search Grounding.
+```bash
+git clone https://github.com/chndr-prksh/Enterprise-AI-Chat-Agent.git
+cd Enterprise-AI-Chat-Agent
+npm install
+npm run dev
+```
 
-🎨 Premium UI/UX: A sleek, high-performance dark theme built with Tailwind CSS and Lucide icons.
+Open http://localhost:3000, create a username, and paste your Gemini API key when asked. The key is stored in your browser (IndexedDB) and the browser calls the Gemini API directly.
 
+Other scripts:
 
+| Command | What it does |
+| :--- | :--- |
+| `npm run dev` | Start the Vite dev server on port 3000 |
+| `npm run build` | Build a production bundle into `dist/` |
+| `npm run preview` | Serve the production build locally |
 
-🛠️ Tech Stack
+## How to use it
 
-Core: React 19 (Hooks, Context, Strict Mode)
+1. **Sign in:** choose *Create Account* with a username, or *Sign In* with an existing one.
+2. **Add your API key:** enter your Gemini key in the dialog (you can change it later under *API Key Settings*).
+3. **Create a knowledge base** from the sidebar and give it a name.
+4. **Upload documents** in the knowledge base manager (several files at once is fine).
+5. **Chat:** ask questions, pick Fast or Reasoning, and toggle Web search if needed.
+6. **Give feedback:** thumbs-up good answers so they become Shared Insights for everyone.
 
-AI Engine: Google Gemini (Flash 2.5 for speed, Pro 3.0 for complex reasoning)
+## How it works
 
-Persistence: IndexedDB (Client-side) with a Node.js/Express Orchestrator stub.
+- **Storage:** all data lives in the browser's IndexedDB (`ShapeAIChatDB_MultiUser`): users, knowledge bases and their files (Base64), per-user chat history, shared insights and the API key. There is no server-side database.
+- **Answering:** [`services/gemini.ts`](services/gemini.ts) builds one request containing the knowledge-base files, any message attachments, your question and the chat history. A system instruction tells the model to treat the documents as the shared source of truth, apply the Shared Insights, and format answers with headings, lists and summary tables.
+- **Citations:** when web search is on, Google Search grounding results are shown as sources under the answer.
+- **Backend stub:** [`backend/server.ts`](backend/server.ts) is an optional Express proxy (`/chat`, `/upload-file`, `/list-databases`, port 3001) for teams that prefer not to call Gemini from the browser. The app does not use it by default; you would need to point `services/gemini.ts` at it, and the upload and list endpoints are placeholders.
 
-Styling: Tailwind CSS + Inter Font.
+## Tech stack
 
-Rich Text: React-Markdown with GFM (GitHub Flavored Markdown) support..
+- **Frontend:** React 19, TypeScript, Vite
+- **AI:** Google Gemini via `@google/genai` (Gemini 2.5 Flash and Gemini 3 Pro preview), with Google Search grounding
+- **Persistence:** IndexedDB (client-side)
+- **Styling:** Tailwind CSS, Inter font, Lucide icons
+- **Rendering:** React-Markdown with `remark-gfm`
+- **Optional backend:** Node.js, Express, Multer
+
+## Project structure
+
+```text
+App.tsx                  App state, sign-in flow, message sending, feedback
+components/
+  ApiKeyInput.tsx        Gemini API key dialog
+  ChatArea.tsx           Chat UI, model picker, web search toggle, attachments
+  DatabaseManager.tsx    Knowledge base file upload and management
+  Login.tsx              Username sign-in and registration
+  Sidebar.tsx            Knowledge base list and navigation
+services/gemini.ts       Gemini request, system instruction, citations
+utils/storage.ts         IndexedDB storage for users, bases, chats, insights
+backend/server.ts        Optional Express proxy (not used by default)
+types.ts                 Shared TypeScript types
+```
+
+## Limitations
+
+- **Single-browser data:** "multi-user" means multiple usernames on the same browser. Accounts have no passwords, and nothing syncs between devices or teammates unless you add a backend.
+- **No vector search:** documents are sent in full with each question rather than chunked and retrieved, so very large knowledge bases are bounded by the model's context window and cost more per request.
+- **API key in the browser:** fine for personal use and demos; use the backend proxy pattern for a shared deployment.
