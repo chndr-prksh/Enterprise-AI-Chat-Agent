@@ -2,7 +2,7 @@
 
 **Enterprise AI Chat** (the app calls itself *Shape AI Chat*) is a React + TypeScript knowledge-base chatbot: upload your team's documents, then ask questions and get answers grounded in those files, with optional Google Search grounding and a thumbs-up feedback loop that teaches the assistant your team's preferred answers.
 
-**Live demo:** [shape-ai-chat-286222700686.us-west1.run.app](https://shape-ai-chat-286222700686.us-west1.run.app/) (bring your own Gemini API key)
+There is no hosted demo at the moment (the earlier Cloud Run deployment is offline). Running it locally takes about a minute: see [Quick start](#quick-start). You only need a Gemini API key.
 
 ## Contents
 
@@ -14,6 +14,7 @@
 - [Tech stack](#tech-stack)
 - [Project structure](#project-structure)
 - [Limitations](#limitations)
+- [License](#license)
 
 ## What it does
 
@@ -41,7 +42,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000, create a username, and paste your Gemini API key when asked. The key is stored in your browser (IndexedDB) and the browser calls the Gemini API directly.
+Open http://localhost:3000, create a username, and paste your Gemini API key when asked. The key is stored in your browser (IndexedDB) and the browser calls the Gemini API directly. No `.env` file is needed: `vite.config.ts` reads `GEMINI_API_KEY` if one exists, but the app itself only uses the key you enter in the UI.
 
 Other scripts:
 
@@ -97,3 +98,7 @@ types.ts                 Shared TypeScript types
 - **Single-browser data:** "multi-user" means multiple usernames on the same browser. Accounts have no passwords, and nothing syncs between devices or teammates unless you add a backend.
 - **No vector search:** documents are sent in full with each question rather than chunked and retrieved, so very large knowledge bases are bounded by the model's context window and cost more per request.
 - **API key in the browser:** fine for personal use and demos; use the backend proxy pattern for a shared deployment.
+
+## License
+
+This repository does not include a license file yet, so default copyright applies. Open an issue if you would like to reuse the code.
